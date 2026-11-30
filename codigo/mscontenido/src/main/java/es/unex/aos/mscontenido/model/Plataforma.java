@@ -1,0 +1,18 @@
+package es.unex.aos.mscontenido.model;
+
+import jakarta.persistence.*;
+
+@Entity
+public class Plataforma {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private String nombre;
+
+    public Plataforma() {}
+    public Plataforma(String nombre) { this.nombre = nombre; }
+
+    public Long getId() { return id; }
+    public String getNombre() { return nombre; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
+}

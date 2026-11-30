@@ -1,0 +1,67 @@
+type Desarrollador {
+    id: ID!
+    nombre: String!
+    pais: String!
+}
+
+type Genero {
+    id: ID!
+    nombre: String!
+}
+
+type Plataforma {
+    id: ID!
+    nombre: String!
+}
+
+type Videojuego {
+    id: ID!
+    titulo: String!
+    anioLanzamiento: Int!
+    desarrollador: Desarrollador
+    genero: Genero
+    plataformas: [Plataforma]
+    resenas: [Resena]
+}
+
+type Usuario {
+    id: ID!
+    nombre: String!
+    email: String!
+    resenas: [Resena]
+}
+
+type Resena {
+    id: ID!
+    puntuacion: Int!
+    comentario: String!
+    fecha: String
+    videojuego: Videojuego
+    usuario: Usuario
+}
+
+type Query {
+    videojuegos(titulo: String, genero: String, desarrollador: String, plataforma: String): [Videojuego]
+    videojuegoPorId(id: ID!): Videojuego
+    usuarios: [Usuario]
+    resenas(videojuegoId: ID, usuarioId: ID): [Resena]
+}
+
+type Mutation {
+    crearVideojuego(
+        titulo: String!
+        anioLanzamiento: Int!
+        desarrolladorId: ID!
+        generoId: ID!
+        plataformaIds: [ID!]!
+    ): Videojuego
+
+    crearUsuario(nombre: String!, email: String!): Usuario
+
+    crearResena(
+        puntuacion: Int!
+        comentario: String!
+        videojuegoId: ID!
+        usuarioId: ID!
+    ): Resena
+}
