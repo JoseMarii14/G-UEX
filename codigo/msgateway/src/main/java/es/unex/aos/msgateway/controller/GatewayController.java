@@ -6,6 +6,8 @@ import org.springframework.graphql.data.method.annotation.*;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.client.RestClient;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
 
 import java.util.List;
 import java.util.Map;
@@ -16,6 +18,7 @@ public class GatewayController {
 
     private final RestClient contenidoClient = RestClient.create("http://localhost:8081");
     private final RestClient usuarioClient = RestClient.create("http://localhost:8082");
+    private final Sinks.Many<Videojuego> videojuegoSink = Sinks.many().multicast().onBackpressureBuffer();
 
     // --- QUERIES ---
 
@@ -111,12 +114,16 @@ public class GatewayController {
                 "plataformaIds", plataformaIds
         );
 
-        return contenidoClient.post()
+        Videojuego creado = contenidoClient.post()
                 .uri("/api/videojuegos")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
                 .body(Videojuego.class);
+        if (creado != null) {
+            videojuegoSink.tryEmitNext(creado);
+        }
+        return creado;
     }
 
     @MutationMapping
@@ -158,5 +165,12 @@ public class GatewayController {
                 .body(body)
                 .retrieve()
                 .body(Resena.class);
+    }
+
+    // --- SUBSCRIPTIONS ---
+
+    @SubscriptionMapping
+    public Flux<Videojuego> nuevoVideojuego() {
+        return videojuegoSink.asFlux();
     }
 }
