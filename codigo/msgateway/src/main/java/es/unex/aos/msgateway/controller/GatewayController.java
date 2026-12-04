@@ -77,6 +77,30 @@ public class GatewayController {
                 .body(new ParameterizedTypeReference<List<Resena>>() {});
     }
 
+    @QueryMapping
+    public List<Desarrollador> desarrolladores() {
+        return contenidoClient.get()
+                .uri("/api/desarrolladores")
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<Desarrollador>>() {});
+    }
+
+    @QueryMapping
+    public List<Genero> generos() {
+        return contenidoClient.get()
+                .uri("/api/generos")
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<Genero>>() {});
+    }
+
+    @QueryMapping
+    public List<Plataforma> plataformas() {
+        return contenidoClient.get()
+                .uri("/api/plataformas")
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<Plataforma>>() {});
+    }
+
     // --- RELACIONES CRUZADAS ENTRE MICROSERVICIOS (@SchemaMapping) ---
 
     @SchemaMapping(typeName = "Videojuego", field = "resenas")

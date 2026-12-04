@@ -46,6 +46,9 @@ type Query {
     usuarios: [Usuario]
     usuarioPorId(id: ID!): Usuario
     resenas(videojuegoId: ID, usuarioId: ID): [Resena]
+    desarrolladores: [Desarrollador]
+    generos: [Genero]
+    plataformas: [Plataforma]
 }
 
 type Mutation {
