@@ -95,14 +95,37 @@ public class ContenidoController {
     CommandLineRunner cargarDatosContenido() {
         return args -> {
             if (juegoRepo.count() == 0) {
-                var cdpr = devRepo.save(new Desarrollador("CD Projekt Red", "Polonia"));
-                var larian = devRepo.save(new Desarrollador("Larian Studios", "Bélgica"));
-                var rpg = generoRepo.save(new Genero("RPG"));
-                var pc = platRepo.save(new Plataforma("PC"));
-                var ps5 = platRepo.save(new Plataforma("PS5"));
+                // El orden de guardado fija los ids (1, 2, 3...): añadir siempre al final
+                // Desarrolladores
+                var cdpr = devRepo.save(new Desarrollador("CD Projekt Red", "Polonia"));      // 1
+                var larian = devRepo.save(new Desarrollador("Larian Studios", "Bélgica"));    // 2
+                var rockstar = devRepo.save(new Desarrollador("Rockstar Games", "EE. UU."));  // 3
+                var nintendo = devRepo.save(new Desarrollador("Nintendo EPD", "Japón"));      // 4
+                var fromsoft = devRepo.save(new Desarrollador("FromSoftware", "Japón"));      // 5
+                devRepo.save(new Desarrollador("Naughty Dog", "EE. UU."));                    // 6
+                devRepo.save(new Desarrollador("Mojang Studios", "Suecia"));                  // 7
 
-                juegoRepo.save(new Videojuego("The Witcher 3", 2015, cdpr, rpg, List.of(pc, ps5)));
-                juegoRepo.save(new Videojuego("Baldur's Gate 3", 2023, larian, rpg, List.of(pc, ps5)));
+                // Géneros
+                var rpg = generoRepo.save(new Genero("RPG"));                                 // 1
+                generoRepo.save(new Genero("Acción"));                                        // 2
+                var aventura = generoRepo.save(new Genero("Aventura"));                       // 3
+                var mundoAbierto = generoRepo.save(new Genero("Mundo abierto"));              // 4
+                var soulslike = generoRepo.save(new Genero("Soulslike"));                     // 5
+                generoRepo.save(new Genero("Sandbox"));                                       // 6
+
+                // Plataformas
+                var pc = platRepo.save(new Plataforma("PC"));                                 // 1
+                var ps5 = platRepo.save(new Plataforma("PS5"));                               // 2
+                var xbox = platRepo.save(new Plataforma("Xbox Series X|S"));                  // 3
+                var sw = platRepo.save(new Plataforma("Nintendo Switch"));                    // 4
+                var ps4 = platRepo.save(new Plataforma("PS4"));                               // 5
+
+                // Videojuegos
+                juegoRepo.save(new Videojuego("The Witcher 3", 2015, cdpr, rpg, List.of(pc, ps5)));                  // 1
+                juegoRepo.save(new Videojuego("Baldur's Gate 3", 2023, larian, rpg, List.of(pc, ps5)));              // 2
+                juegoRepo.save(new Videojuego("Elden Ring", 2022, fromsoft, soulslike, List.of(pc, ps5, xbox, ps4))); // 3
+                juegoRepo.save(new Videojuego("The Legend of Zelda: Tears of the Kingdom", 2023, nintendo, aventura, List.of(sw))); // 4
+                juegoRepo.save(new Videojuego("Grand Theft Auto VI", 2026, rockstar, mundoAbierto, List.of(ps5, xbox)));            // 5
             }
         };
     }
