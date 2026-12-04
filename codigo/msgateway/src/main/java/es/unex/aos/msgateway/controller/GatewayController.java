@@ -8,6 +8,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.client.RestClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
+import reactor.util.concurrent.Queues;
 
 import java.util.List;
 import java.util.Map;
@@ -18,7 +19,9 @@ public class GatewayController {
 
     private final RestClient contenidoClient = RestClient.create("http://localhost:8081");
     private final RestClient usuarioClient = RestClient.create("http://localhost:8082");
-    private final Sinks.Many<Videojuego> videojuegoSink = Sinks.many().multicast().onBackpressureBuffer();
+    // autoCancel = false: el sink sigue vivo aunque se desconecten todos los suscriptores
+    private final Sinks.Many<Videojuego> videojuegoSink =
+            Sinks.many().multicast().onBackpressureBuffer(Queues.SMALL_BUFFER_SIZE, false);
 
     // --- QUERIES ---
 
@@ -53,6 +56,14 @@ public class GatewayController {
                 .uri("/api/usuarios")
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<Usuario>>() {});
+    }
+
+    @QueryMapping
+    public Usuario usuarioPorId(@Argument Long id) {
+        return usuarioClient.get()
+                .uri("/api/usuarios/{id}", id)
+                .retrieve()
+                .body(Usuario.class);
     }
 
     @QueryMapping
@@ -127,6 +138,47 @@ public class GatewayController {
     }
 
     @MutationMapping
+    public Videojuego actualizarVideojuego(
+            @Argument Long id,
+            @Argument String titulo,
+            @Argument Integer anioLanzamiento,
+            @Argument Long desarrolladorId,
+            @Argument Long generoId,
+            @Argument List<Long> plataformaIds) {
+
+        Map<String, Object> body = Map.of(
+                "titulo", titulo,
+                "anioLanzamiento", anioLanzamiento,
+                "desarrolladorId", desarrolladorId,
+                "generoId", generoId,
+                "plataformaIds", plataformaIds
+        );
+
+        return contenidoClient.put()
+                .uri("/api/videojuegos/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Videojuego.class);
+    }
+
+    @MutationMapping
+    public Boolean eliminarVideojuego(@Argument Long id) {
+        // 1. Borramos el videojuego en mscontenido (si no existe, lanza 404 y no seguimos)
+        contenidoClient.delete()
+                .uri("/api/videojuegos/{id}", id)
+                .retrieve()
+                .toBodilessEntity();
+
+        // 2. Borramos sus reseñas en msusuario para no dejar reseñas huérfanas
+        usuarioClient.delete()
+                .uri(uri -> uri.path("/api/resenas").queryParam("videojuegoId", id).build())
+                .retrieve()
+                .toBodilessEntity();
+        return true;
+    }
+
+    @MutationMapping
     public Usuario crearUsuario(@Argument String nombre, @Argument String email) {
         Map<String, Object> body = Map.of("nombre", nombre, "email", email);
 
@@ -136,6 +188,28 @@ public class GatewayController {
                 .body(body)
                 .retrieve()
                 .body(Usuario.class);
+    }
+
+    @MutationMapping
+    public Usuario actualizarUsuario(@Argument Long id, @Argument String nombre, @Argument String email) {
+        Map<String, Object> body = Map.of("nombre", nombre, "email", email);
+
+        return usuarioClient.put()
+                .uri("/api/usuarios/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Usuario.class);
+    }
+
+    @MutationMapping
+    public Boolean eliminarUsuario(@Argument Long id) {
+        // msusuario borra también las reseñas del usuario
+        usuarioClient.delete()
+                .uri("/api/usuarios/{id}", id)
+                .retrieve()
+                .toBodilessEntity();
+        return true;
     }
 
     @MutationMapping
@@ -165,6 +239,27 @@ public class GatewayController {
                 .body(body)
                 .retrieve()
                 .body(Resena.class);
+    }
+
+    @MutationMapping
+    public Resena actualizarResena(@Argument Long id, @Argument Integer puntuacion, @Argument String comentario) {
+        Map<String, Object> body = Map.of("puntuacion", puntuacion, "comentario", comentario);
+
+        return usuarioClient.put()
+                .uri("/api/resenas/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(Resena.class);
+    }
+
+    @MutationMapping
+    public Boolean eliminarResena(@Argument Long id) {
+        usuarioClient.delete()
+                .uri("/api/resenas/{id}", id)
+                .retrieve()
+                .toBodilessEntity();
+        return true;
     }
 
     // --- SUBSCRIPTIONS ---

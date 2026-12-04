@@ -8,6 +8,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -32,6 +33,11 @@ public class UsuarioResenaController {
         @NotNull Long usuarioId
     ) {}
 
+    public record ActualizarResenaRequest(
+        @NotNull @Min(1) @Max(5) Integer puntuacion,
+        @NotBlank String comentario
+    ) {}
+
     // --- Endpoints de Usuarios ---
     @GetMapping("/usuarios")
     public List<Usuario> listarUsuarios() {
@@ -48,6 +54,25 @@ public class UsuarioResenaController {
     @PostMapping("/usuarios")
     public Usuario crearUsuario(@Valid @RequestBody Usuario usuario) {
         return usuarioRepo.save(usuario);
+    }
+
+    @PutMapping("/usuarios/{id}")
+    public ResponseEntity<Usuario> actualizarUsuario(@PathVariable Long id, @Valid @RequestBody Usuario datos) {
+        return usuarioRepo.findById(id).map(usuario -> {
+            usuario.setNombre(datos.getNombre());
+            usuario.setEmail(datos.getEmail());
+            return ResponseEntity.ok(usuarioRepo.save(usuario));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/usuarios/{id}")
+    @Transactional
+    public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
+        if (!usuarioRepo.existsById(id)) return ResponseEntity.notFound().build();
+        // Borrado en cascada: primero las reseñas del usuario, después el usuario
+        resenaRepo.deleteAll(resenaRepo.findByUsuarioId(id));
+        usuarioRepo.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 
     // --- Endpoints de Reseñas ---
@@ -69,6 +94,30 @@ public class UsuarioResenaController {
         }
         Resena nueva = new Resena(null, req.puntuacion(), req.comentario(), LocalDate.now(), req.videojuegoId(), usuario);
         return ResponseEntity.ok(resenaRepo.save(nueva));
+    }
+
+    @PutMapping("/resenas/{id}")
+    public ResponseEntity<Resena> actualizarResena(@PathVariable Long id, @Valid @RequestBody ActualizarResenaRequest req) {
+        return resenaRepo.findById(id).map(resena -> {
+            resena.setPuntuacion(req.puntuacion());
+            resena.setComentario(req.comentario());
+            return ResponseEntity.ok(resenaRepo.save(resena));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/resenas/{id}")
+    public ResponseEntity<Void> eliminarResena(@PathVariable Long id) {
+        if (!resenaRepo.existsById(id)) return ResponseEntity.notFound().build();
+        resenaRepo.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Lo usa el gateway al borrar un videojuego, para no dejar reseñas huérfanas
+    @DeleteMapping("/resenas")
+    @Transactional
+    public ResponseEntity<Void> eliminarResenasDeVideojuego(@RequestParam Long videojuegoId) {
+        resenaRepo.deleteAll(resenaRepo.findByVideojuegoId(videojuegoId));
+        return ResponseEntity.noContent().build();
     }
 
     @Bean

@@ -44,6 +44,7 @@ type Query {
     videojuegos(titulo: String, genero: String, desarrollador: String, plataforma: String): [Videojuego]
     videojuegoPorId(id: ID!): Videojuego
     usuarios: [Usuario]
+    usuarioPorId(id: ID!): Usuario
     resenas(videojuegoId: ID, usuarioId: ID): [Resena]
 }
 
@@ -56,7 +57,22 @@ type Mutation {
         plataformaIds: [ID!]!
     ): Videojuego
 
+    actualizarVideojuego(
+        id: ID!
+        titulo: String!
+        anioLanzamiento: Int!
+        desarrolladorId: ID!
+        generoId: ID!
+        plataformaIds: [ID!]!
+    ): Videojuego
+
+    eliminarVideojuego(id: ID!): Boolean
+
     crearUsuario(nombre: String!, email: String!): Usuario
+
+    actualizarUsuario(id: ID!, nombre: String!, email: String!): Usuario
+
+    eliminarUsuario(id: ID!): Boolean
 
     crearResena(
         puntuacion: Int!
@@ -64,6 +80,10 @@ type Mutation {
         videojuegoId: ID!
         usuarioId: ID!
     ): Resena
+
+    actualizarResena(id: ID!, puntuacion: Int!, comentario: String!): Resena
+
+    eliminarResena(id: ID!): Boolean
 }
 
 type Subscription {
