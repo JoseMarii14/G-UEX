@@ -21,34 +21,21 @@ type Videojuego {
     desarrollador: Desarrollador
     genero: Genero
     plataformas: [Plataforma]
-    resenas: [Resena]
+    # TODO Ejercicio 3: añadir el campo con las reseñas del videojuego
 }
 
-type Usuario {
-    id: ID!
-    nombre: String!
-    email: String!
-    resenas: [Resena]
-}
+# TODO Ejercicio 1: definir el tipo Usuario
 
-type Resena {
-    id: ID!
-    puntuacion: Int!
-    comentario: String!
-    fecha: String
-    videojuego: Videojuego
-    usuario: Usuario
-}
+# TODO Ejercicio 1: definir el tipo Resena
 
 type Query {
     videojuegos(titulo: String, genero: String, desarrollador: String, plataforma: String): [Videojuego]
     videojuegoPorId(id: ID!): Videojuego
-    usuarios: [Usuario]
-    usuarioPorId(id: ID!): Usuario
-    resenas(videojuegoId: ID, usuarioId: ID): [Resena]
     desarrolladores: [Desarrollador]
     generos: [Genero]
     plataformas: [Plataforma]
+
+    # TODO Ejercicio 2: consultas de usuarios y reseñas
 }
 
 type Mutation {
@@ -71,24 +58,7 @@ type Mutation {
 
     eliminarVideojuego(id: ID!): Boolean
 
-    crearUsuario(nombre: String!, email: String!): Usuario
-
-    actualizarUsuario(id: ID!, nombre: String!, email: String!): Usuario
-
-    eliminarUsuario(id: ID!): Boolean
-
-    crearResena(
-        puntuacion: Int!
-        comentario: String!
-        videojuegoId: ID!
-        usuarioId: ID!
-    ): Resena
-
-    actualizarResena(id: ID!, puntuacion: Int!, comentario: String!): Resena
-
-    eliminarResena(id: ID!): Boolean
+    # TODO Ejercicio 4: mutaciones de usuarios y reseñas
 }
 
-type Subscription {
-    nuevoVideojuego: Videojuego
-}
+# TODO Ejercicio 5: definir el tipo Subscription
