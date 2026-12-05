@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -58,30 +59,50 @@ public class ContenidoController {
     }
 
     @PostMapping
-    public ResponseEntity<Videojuego> crear(@Valid @RequestBody VideojuegoRequest req) {
-        var dev = devRepo.findById(req.desarrolladorId()).orElse(null);
-        var gen = generoRepo.findById(req.generoId()).orElse(null);
-        if (dev == null || gen == null) return ResponseEntity.badRequest().build();
+    public ResponseEntity<?> crear(@Valid @RequestBody VideojuegoRequest req) {
+        String error = validarReferencias(req);
+        if (error != null) return ResponseEntity.badRequest().body(error);
 
+        var dev = devRepo.findById(req.desarrolladorId()).orElseThrow();
+        var gen = generoRepo.findById(req.generoId()).orElseThrow();
         var plats = platRepo.findAllById(req.plataformaIds());
         Videojuego nuevo = new Videojuego(req.titulo(), req.anioLanzamiento(), dev, gen, plats);
         return ResponseEntity.ok(juegoRepo.save(nuevo));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Videojuego> actualizar(@PathVariable Long id, @Valid @RequestBody VideojuegoRequest req) {
-        return juegoRepo.findById(id).map(juego -> {
-            var dev = devRepo.findById(req.desarrolladorId()).orElse(null);
-            var gen = generoRepo.findById(req.generoId()).orElse(null);
-            if (dev == null || gen == null) return ResponseEntity.badRequest().<Videojuego>build();
+    public ResponseEntity<?> actualizar(@PathVariable Long id, @Valid @RequestBody VideojuegoRequest req) {
+        var juego = juegoRepo.findById(id).orElse(null);
+        if (juego == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("El videojuego con ID " + id + " no existe");
+        }
+        String error = validarReferencias(req);
+        if (error != null) return ResponseEntity.badRequest().body(error);
 
-            juego.setTitulo(req.titulo());
-            juego.setAnioLanzamiento(req.anioLanzamiento());
-            juego.setDesarrollador(dev);
-            juego.setGenero(gen);
-            juego.setPlataformas(platRepo.findAllById(req.plataformaIds()));
-            return ResponseEntity.ok(juegoRepo.save(juego));
-        }).orElse(ResponseEntity.notFound().build());
+        juego.setTitulo(req.titulo());
+        juego.setAnioLanzamiento(req.anioLanzamiento());
+        juego.setDesarrollador(devRepo.findById(req.desarrolladorId()).orElseThrow());
+        juego.setGenero(generoRepo.findById(req.generoId()).orElseThrow());
+        juego.setPlataformas(platRepo.findAllById(req.plataformaIds()));
+        return ResponseEntity.ok(juegoRepo.save(juego));
+    }
+
+    /** Comprueba que existan el desarrollador, el género y TODAS las plataformas. Devuelve el error o null. */
+    private String validarReferencias(VideojuegoRequest req) {
+        if (!devRepo.existsById(req.desarrolladorId())) {
+            return "El desarrollador con ID " + req.desarrolladorId() + " no existe";
+        }
+        if (!generoRepo.existsById(req.generoId())) {
+            return "El género con ID " + req.generoId() + " no existe";
+        }
+        List<Long> inexistentes = req.plataformaIds().stream()
+                .distinct()
+                .filter(platId -> !platRepo.existsById(platId))
+                .toList();
+        if (!inexistentes.isEmpty()) {
+            return "Las plataformas con ID " + inexistentes + " no existen";
+        }
+        return null;
     }
 
     @DeleteMapping("/{id}")
