@@ -105,6 +105,10 @@ type Resena {
     "ej4_schema": ("schema", "TODO Ejercicio 4: mutaciones de usuarios y reseñas", """
     crearUsuario(nombre: String!, email: String!): Usuario
 
+    actualizarUsuario(id: ID!, nombre: String!, email: String!): Usuario
+
+    eliminarUsuario(id: ID!): Boolean
+
     crearResena(
         puntuacion: Int!
         comentario: String!
@@ -116,20 +120,7 @@ type Resena {
 
     eliminarResena(id: ID!): Boolean
 """),
-    "ej4_crear_usuario": ("java", "TODO Ejercicio 4: mutaciones de usuarios y reseñas", """
-    @MutationMapping
-    public Usuario crearUsuario(@Argument String nombre, @Argument String email) {
-        Map<String, Object> body = Map.of("nombre", nombre, "email", email);
-
-        return usuarioClient.post()
-                .uri("/api/usuarios")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
-                .retrieve()
-                .body(Usuario.class);
-    }
-"""),
-    "ej4_crear_resena": ("java", "TODO Ejercicio 4: mutaciones de usuarios y reseñas", """
+    "ej4_crear_resena": ("java", "TODO Ejercicio 4: mutaciones de reseñas", """
     @MutationMapping
     public Resena crearResena(
             @Argument Integer puntuacion,
@@ -159,7 +150,7 @@ type Resena {
                 .body(Resena.class);
     }
 """),
-    "ej4_actualizar_eliminar": ("java", "TODO Ejercicio 4: mutaciones de usuarios y reseñas", """
+    "ej4_actualizar_eliminar": ("java", "TODO Ejercicio 4: mutaciones de reseñas", """
     @MutationMapping
     public Resena actualizarResena(
             @Argument Long id,
@@ -218,7 +209,7 @@ POR_EJERCICIO = {
     1: ["ej1_usuario", "ej1_resena"],
     2: ["ej2_schema", "ej2_usuarios"],
     3: ["ej3_schema", "ej3_java"],
-    4: ["ej4_schema", "ej4_crear_usuario", "ej4_crear_resena", "ej4_actualizar_eliminar"],
+    4: ["ej4_schema", "ej4_crear_resena", "ej4_actualizar_eliminar"],
     5: ["ej5_schema", "ej5_sink", "ej5_emitir", "ej5_suscripcion"],
 }
 

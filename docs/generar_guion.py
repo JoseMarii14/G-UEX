@@ -164,9 +164,8 @@ s.append(tabla(["Ejercicio", "Pieza de GraphQL", "Qué añadirás"], [
     ["1", "Schema", "Los tipos Usuario y Resena"],
     ["2", "Queries", "Consultas de usuarios y reseñas"],
     ["3", "Resolvers de campo", "Las relaciones entre videojuegos, usuarios y reseñas"],
-    ["4", "Mutations", "Crear usuarios y crear, modificar y borrar reseñas"],
+    ["4", "Mutations", "Crear, modificar y borrar reseñas (y declarar las de usuarios)"],
     ["5", "Subscriptions", "Avisos en tiempo real de videojuegos nuevos"],
-    ["Retos", "Varios", "Ampliaciones opcionales"],
 ], [2.2, 4.4, 10.4]))
 
 # ======================================================================= Ejercicio 0
@@ -232,18 +231,7 @@ query BuscarJuego($id: ID!) {
 }
 """))
 s.append(codigo('{ "id": 5 }', "Panel Variables"))
-s.append(P("0.6 Introspección: la API se describe a sí misma", "h2"))
-s.append(P("Pulsa <b>Ctrl+Espacio</b> mientras escribes para ver qué campos ofrece el schema, o abre el panel "
-           "de <b>documentación</b> de GraphiQL. Toda esa información sale de una consulta de introspección:"))
-s.append(graphiql("""
-query {
-  __schema {
-    queryType { fields { name } }
-    mutationType { fields { name } }
-  }
-}
-"""))
-s.append(P("0.7 Una mutación ya implementada", "h2"))
+s.append(P("0.6 Una mutación ya implementada", "h2"))
 s.append(P("Crea un videojuego (Rockstar Games, Mundo abierto, PC y PS5) y vuelve a lanzar la consulta 0.1 "
            "para verlo en la lista:"))
 s.append(graphiql("""
@@ -260,7 +248,7 @@ mutation {
   }
 }
 """))
-s.append(P("0.8 Lo que todavía no existe", "h2"))
+s.append(P("0.7 Lo que todavía no existe", "h2"))
 s.append(KeepTogether([graphiql("""
 query {
   usuarios { nombre }
@@ -277,11 +265,16 @@ s.append(P("<b>Objetivo:</b> describir en el schema los datos de usuarios y rese
            "(por ejemplo, <i>videojuego: Videojuego</i>) crea una relación en el grafo."))
 s.append(frag("ej1_usuario"))
 s.append(frag("ej1_resena"))
-s.append(P("<b>Comprobación.</b> Reinicia y lanza esta consulta de introspección:"))
+s.append(P("<b>Comprobación.</b> Reinicia y lanza estas dos consultas por separado. Preguntan al servidor "
+           "qué campos tienen los tipos nuevos:"))
 s.append(graphiql("""
 query {
-  usuario: __type(name: "Usuario") { fields { name } }
-  resena:  __type(name: "Resena")  { fields { name } }
+  __type(name: "Usuario") { fields { name } }
+}
+"""))
+s.append(graphiql("""
+query {
+  __type(name: "Resena") { fields { name } }
 }
 """))
 s.append(ok("Aparecen los campos de los dos tipos (id, nombre, email, resenas... y id, puntuacion, comentario, "
@@ -347,8 +340,6 @@ query {
 """))
 s.append(ok("The Witcher 3 aparece con la reseña de Joel, y José María con su reseña de Baldur's Gate 3 "
             "(Larian Studios). Una sola consulta GraphQL ha provocado varias llamadas REST a dos servicios."))
-s.append(caja("Si pides la lista de videojuegos con sus reseñas, el gateway hace una llamada a <i>msusuario</i> "
-              "por cada videojuego. Es el llamado <b>problema N+1</b>; en los retos verás cómo evitarlo.", "info"))
 
 # ======================================================================= Ejercicio 4
 s.append(P("Ejercicio 4. Mutations: crear, modificar y borrar", "h1"))
@@ -356,10 +347,12 @@ s.append(P("<b>Objetivo:</b> permitir modificar datos desde la API. Las operacio
            "declaran en el tipo <b>Mutation</b> y se implementan con <b>@MutationMapping</b>. Fíjate en "
            "<i>crearResena</i>: antes de guardar la reseña en <i>msusuario</i>, el gateway comprueba en "
            "<i>mscontenido</i> que el videojuego existe (validación entre servicios)."))
-s.append(P("Las operaciones en el schema, dentro del tipo <b>Mutation</b>:"))
+s.append(P("Las mutaciones de <b>usuarios</b> ya están programadas en el controlador, debajo de "
+           "<i>eliminarVideojuego</i>: échales un vistazo. No funcionan todavía porque no aparecen en el schema. "
+           "Las de <b>reseñas</b> las implementas tú."))
+s.append(P("Declara todas las operaciones en el schema, dentro del tipo <b>Mutation</b>:"))
 s.append(frag("ej4_schema"))
-s.append(P("Los resolvers, uno detrás de otro, debajo del mismo comentario:"))
-s.append(frag("ej4_crear_usuario"))
+s.append(P("Y los resolvers de reseñas en el controlador, uno detrás de otro, debajo del mismo comentario:"))
 s.append(frag("ej4_crear_resena"))
 s.append(frag("ej4_actualizar_eliminar"))
 s.append(P("<b>Comprobación.</b> Reinicia y lanza estas operaciones <b>en orden</b> (los ids que se indican "
@@ -394,10 +387,22 @@ mutation {
 """, "GraphiQL · 4. Borrar la reseña (devuelve true)"))
 s.append(graphiql("""
 mutation {
+  actualizarUsuario(id: 3, nombre: "Laura García", email: "laura.garcia@unex.es") {
+    id nombre email
+  }
+}
+""", "GraphiQL · 5. Modificar el usuario"))
+s.append(graphiql("""
+mutation {
+  eliminarUsuario(id: 3)
+}
+""", "GraphiQL · 6. Borrar el usuario (devuelve true)"))
+s.append(graphiql("""
+mutation {
   crearResena(puntuacion: 5, comentario: "No existe", videojuegoId: 99, usuarioId: 1) { id }
 }
-""", "GraphiQL · 5. Reseña de un videojuego que no existe"))
-s.append(ok("Las cuatro primeras operaciones funcionan y la última devuelve un error <i>NOT_FOUND</i>: "
+""", "GraphiQL · 7. Reseña de un videojuego que no existe"))
+s.append(ok("Las seis primeras operaciones funcionan y la última devuelve un error <i>NOT_FOUND</i>: "
             "el gateway no ha encontrado el videojuego 99 en <i>mscontenido</i> y no ha creado la reseña."))
 
 # ======================================================================= Ejercicio 5
@@ -425,35 +430,12 @@ subscription {
   nuevoVideojuego { id titulo desarrollador { nombre } }
 }
 """, "GraphiQL · Pestaña 1"),
-    Paragraph("En la segunda, crea un videojuego (puedes usar la mutación del ejercicio 0.7).",
+    Paragraph("En la segunda, crea un videojuego (puedes usar la mutación del ejercicio 0.6).",
               st["li"], bulletText="2."),
     Spacer(1, 4),
     ok("En cuanto se crea el videojuego, aparece en la pestaña 1 sin haber hecho ninguna petición. "
        "Detén la suscripción, vuelve a lanzarla y crea otro juego: el aviso debe seguir llegando."),
 ]))
-
-# ======================================================================= Retos
-s.append(P("Retos opcionales", "h1"))
-s.append(P("Si has terminado, prueba a ampliar el gateway. Aquí no hay código para copiar: solo pistas."))
-s.append(P("Reto 1. Completar el CRUD de usuarios", "h2"))
-s.append(P(f"Añade {C('actualizarUsuario(id, nombre, email): Usuario')} y {C('eliminarUsuario(id): Boolean')}. "
-           f"Los endpoints ya existen en <i>msusuario</i>: {C('PUT /api/usuarios/{id}')} y "
-           f"{C('DELETE /api/usuarios/{id}')} (al borrar un usuario, se borran también sus reseñas). "
-           "Fíjate en cómo están hechas las mutaciones de reseñas."))
-s.append(P("Reto 2. Suscripción a las reseñas de un videojuego", "h2"))
-s.append(P(f"Crea {C('nuevaResena(videojuegoId: ID): Resena')}, que avise de las reseñas nuevas. Si se indica "
-           "<i>videojuegoId</i>, solo debe avisar de las de ese juego. Pistas: un segundo Sink de tipo "
-           f"<i>Resena</i>, emitir desde {C('crearResena')} y filtrar el flujo con {C('flux.filter(...)')}."))
-s.append(P("Reto 3. Tipos input", "h2"))
-s.append(P(f"{C('crearVideojuego')} recibe cinco argumentos sueltos. Define en el schema un "
-           f"{C('input VideojuegoInput')} con esos campos, cambia la mutación a "
-           f"{C('crearVideojuego(datos: VideojuegoInput!)')} y recibe en Java un <i>record</i> con "
-           f"{C('@Argument')}."))
-s.append(P("Reto 4. Evitar el problema N+1", "h2"))
-s.append(P(f"Sustituye el {C('@SchemaMapping')} de <i>Videojuego.resenas</i> por un {C('@BatchMapping')}, que "
-           "recibe la lista completa de videojuegos de la respuesta. Haz una única llamada a "
-           f"{C('GET /api/resenas')} y reparte las reseñas por <i>videojuegoId</i> en un "
-           f"{C('Map&lt;Videojuego, List&lt;Resena&gt;&gt;')}."))
 
 
 # ----------------------------------------------------------------------- maquetación

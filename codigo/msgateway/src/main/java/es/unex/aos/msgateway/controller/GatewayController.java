@@ -163,9 +163,48 @@ public class GatewayController {
                 return true;
         }
 
-        // TODO Ejercicio 4: mutaciones de usuarios y reseñas (microservicio msusuario,
-        // usuarioClient)
-        // - crearUsuario(nombre, email) -> POST /api/usuarios
+        // Mutaciones de usuarios: ya implementadas. Funcionarán en cuanto se declaren
+        // en el schema (Ejercicio 4).
+
+        @MutationMapping
+        public Usuario crearUsuario(@Argument String nombre, @Argument String email) {
+                Map<String, Object> body = Map.of("nombre", nombre, "email", email);
+
+                return usuarioClient.post()
+                                .uri("/api/usuarios")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .body(body)
+                                .retrieve()
+                                .body(Usuario.class);
+        }
+
+        @MutationMapping
+        public Usuario actualizarUsuario(
+                        @Argument Long id,
+                        @Argument String nombre,
+                        @Argument String email) {
+
+                Map<String, Object> body = Map.of("nombre", nombre, "email", email);
+
+                return usuarioClient.put()
+                                .uri("/api/usuarios/{id}", id)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .body(body)
+                                .retrieve()
+                                .body(Usuario.class);
+        }
+
+        @MutationMapping
+        public Boolean eliminarUsuario(@Argument Long id) {
+                // msusuario borra también todas las reseñas del usuario
+                usuarioClient.delete()
+                                .uri("/api/usuarios/{id}", id)
+                                .retrieve()
+                                .toBodilessEntity();
+                return true;
+        }
+
+        // TODO Ejercicio 4: mutaciones de reseñas (microservicio msusuario, usuarioClient)
         // - crearResena(puntuacion, comentario, videojuegoId, usuarioId) -> POST
         // /api/resenas
         // (antes, comprobar en mscontenido que el videojuego existe: GET
