@@ -46,7 +46,7 @@ G-UEX/
 │   ├── msgateway/      Gateway GraphQL (schema en src/main/resources/graphql/schema.graphqls)
 │   ├── mscontenido/    Microservicio de videojuegos y catálogo
 │   └── msusuario/      Microservicio de usuarios y reseñas
-├── docs/               Guía de instalación, guion de ejercicios y scripts que generan los PDF
+├── docs/               Guía de instalación, guion de ejercicios y presentación
 ├── iniciar.bat / iniciar.sh    Arrancan los tres servicios
 └── detener.bat / detener.sh    Los detienen
 ```
@@ -162,10 +162,4 @@ El tag `ejercicios-version-antigua` guarda el estado de la rama `ejercicios` ant
 
 - [Guía de instalación](docs/Guia_de_instalacion_G-UEX.pdf): instalar Java y preparar el proyecto.
 - [Guion de ejercicios](docs/Guion_de_ejercicios_G-UEX.pdf): descripción del sistema, cómo ejecutarlo y ejercicios guiados sobre schema, queries, resolvers de campo, mutations y subscriptions.
-
-Los PDF se generan con los scripts de `docs/` (necesitan Python y `reportlab`):
-
-```bash
-python docs/generar_guia_instalacion.py docs/Guia_de_instalacion_G-UEX.pdf
-python docs/generar_guion.py docs/Guion_de_ejercicios_G-UEX.pdf
-```
+- [Presentación](docs/Presentación%20GraphQL.pptx): presentación del proyecto y de GraphQL.
