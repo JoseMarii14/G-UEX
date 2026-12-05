@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G-UEX · Plataforma de Videojuegos (GraphQL Gateway)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1a2642;
+      --border: #263554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --magenta: #e10098;
+      --magenta-soft: rgba(225, 0, 152, 0.16);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.16);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.16);
+      --gold: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+      --radius: 14px;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at top right, #17203a 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .brand-title span { color: var(--cyan); }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.demo { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+    .dot.error { background: var(--red); }
+
+    button {
+      font-family: var(--font);
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover { border-color: var(--cyan); transform: translateY(-1px); }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--magenta), #b5007a);
+      border-color: transparent;
+      color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.1); }
+
+    button.active-xray {
+      background: var(--purple-soft);
+      border-color: var(--purple);
+      color: #e9d5ff;
+    }
+
+    button.active-inspector {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: #cffafe;
+    }
+
+    /* Legend bar for X-Ray */
+    .xray-legend {
+      display: none;
+      background: #10172b;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      gap: 18px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+
+    body.xray-on .xray-legend { display: flex; }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    /* Main Layout */
+    .workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .workspace.with-inspector {
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.95fr);
+      align-items: start;
+    }
+
+    @media (max-width: 1050px) {
+      .workspace.with-inspector { grid-template-columns: 1fr; }
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      max-width: 400px;
+      position: relative;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-family: var(--font);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+
+    .stats-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .stat-chip strong { color: var(--text); }
+
+    /* Game Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+      background: var(--surface-2);
+    }
+
+    .card.selected {
+      border-color: var(--magenta);
+      box-shadow: 0 0 0 1px var(--magenta), 0 10px 24px rgba(225, 0, 152, 0.15);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .game-id {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .game-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-top: 6px;
+      color: #fff;
+    }
+
+    .game-dev {
+      font-size: 0.85rem;
+      color: var(--cyan);
+      margin-top: 3px;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.83rem;
+    }
+
+    .rating {
+      color: var(--gold);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .review-count { color: var(--muted); }
+
+    /* Detail Panel */
+    .detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      position: relative;
+    }
+
+    .detail-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .detail-title { font-size: 1.45rem; font-weight: 800; }
+
+    .detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 22px;
+    }
+
+    @media (max-width: 780px) {
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+
+    .section-title {
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .reviews-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 390px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .review-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      position: relative;
+    }
+
+    .review-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .review-author {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #f8fafc;
+    }
+
+    .review-stars { color: var(--gold); letter-spacing: 1px; font-size: 0.92rem; }
+    .review-text { font-size: 0.9rem; color: #cbd5e1; }
+    .review-date { font-size: 0.74rem; color: var(--muted); margin-top: 6px; font-family: var(--mono); }
+
+    /* Form */
+    .form-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .star-picker {
+      display: flex;
+      gap: 6px;
+    }
+
+    .star-btn {
+      padding: 6px 10px;
+      font-size: 1rem;
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .star-btn.active {
+      color: var(--gold);
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .feedback {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      display: none;
+    }
+    .feedback.ok { display: block; background: rgba(16, 185, 129, 0.14); border: 1px solid var(--green); color: #a7f3d0; }
+    .feedback.err { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid var(--red); color: #fecaca; }
+
+    /* GraphQL Inspector */
+    .inspector {
+      display: none;
+      background: #0d1324;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      position: sticky;
+      top: 84px;
+    }
+
+    .workspace.with-inspector .inspector { display: block; }
+
+    .inspector-head {
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .inspector-title {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--magenta);
+    }
+
+    .inspector-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: calc(100vh - 155px);
+      overflow-y: auto;
+    }
+
+    .code-label {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    pre {
+      background: #070b15;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      color: #e2e8f0;
+      overflow-x: auto;
+      max-height: 240px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* X-Ray Microservice Overlays */
+    .ms-tag {
+      display: none;
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      vertical-align: middle;
+      margin-left: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    body.xray-on .ms-tag { display: inline-block; }
+
+    .tag-contenido { background: var(--cyan-soft); color: #67e8f9; border: 1px solid var(--cyan); }
+    .tag-usuario { background: var(--magenta-soft); color: #f9a8d4; border: 1px solid var(--magenta); }
+    .tag-gateway { background: var(--purple-soft); color: #d8b4fe; border: 1px solid var(--purple); }
+
+    body.xray-on [data-ms="contenido"] {
+      outline: 1.5px dashed var(--cyan);
+      outline-offset: 2px;
+    }
+    body.xray-on [data-ms="usuario"] {
+      outline: 1.5px dashed var(--magenta);
+      outline-offset: 2px;
+    }
+    body.xray-on [data-ms="gateway"] {
+      outline: 1.5px dashed var(--purple);
+      outline-offset: 3px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <header data-ms="gateway">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" stroke="#e10098" stroke-width="3.5" fill="#131c31"/>
+        <circle cx="32" cy="4" r="3.5" fill="#06b6d4"/>
+        <circle cx="56" cy="18" r="3.5" fill="#06b6d4"/>
+        <circle cx="56" cy="46" r="3.5" fill="#06b6d4"/>
+        <circle cx="32" cy="60" r="3.5" fill="#06b6d4"/>
+        <circle cx="8" cy="46" r="3.5" fill="#06b6d4"/>
+        <circle cx="8" cy="18" r="3.5" fill="#06b6d4"/>
+        <rect x="28" y="21" width="8" height="22" rx="2" fill="#06b6d4"/>
+        <rect x="21" y="28" width="22" height="8" rx="2" fill="#06b6d4"/>
+      </svg>
+      <div>
+        <div class="brand-title">G-<span>UEX</span> <span class="ms-tag tag-gateway">msgateway :8080</span></div>
+        <div class="brand-sub">POST /graphql · Orquestación de Microservicios</div>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <span class="pill" id="statusPill" title="Estado de conexión con el Gateway GraphQL">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Conectando...</span>
+      </span>
+      <button id="btnMode" title="Cambiar entre tu backend real (/graphql) y datos locales de demostración">Usar Modo Demo</button>
+      <button id="btnXray" title="Resalta qué microservicio aporta cada bloque en pantalla">Rayos X: Microservicios</button>
+      <button id="btnInspector" class="active-inspector" title="Ver la query GraphQL y el JSON devuelto en tiempo real">Inspector GraphQL</button>
+      <button id="btnReload" class="primary">Recargar</button>
+    </div>
+  </header>
+
+  <div class="xray-legend">
+    <strong>Arquitectura en vivo:</strong>
+    <span class="legend-item"><span class="legend-swatch" style="background: var(--cyan);"></span> mscontenido (:8081) — Catálogo y desarrolladores</span>
+    <span class="legend-item"><span class="legend-swatch" style="background: var(--magenta);"></span> msusuario (:8082) — Usuarios y reseñas (@SchemaMapping)</span>
+    <span class="legend-item"><span class="legend-swatch" style="background: var(--purple);"></span> msgateway (:8080) — Único endpoint /graphql</span>
+  </div>
+
+  <main class="workspace with-inspector" id="workspace">
+    <!-- Left column: App UI -->
+    <section>
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Buscar videojuego o desarrollador..." />
+        </div>
+        <div class="stats-bar">
+          <div class="stat-chip">Juegos: <strong id="statGames">0</strong></div>
+          <div class="stat-chip">Reseñas: <strong id="statReviews">0</strong></div>
+          <div class="stat-chip">Usuarios: <strong id="statUsers">0</strong></div>
+        </div>
+      </div>
+
+      <div class="grid" id="gamesGrid"></div>
+
+      <div class="detail-panel" id="detailPanel" data-ms="gateway">
+        <div class="empty-state">Selecciona un videojuego del catálogo para ver su ficha y publicar reseñas.</div>
+      </div>
+    </section>
+
+    <!-- Right column: Live GraphQL Inspector -->
+    <aside class="inspector" id="inspectorPanel">
+      <div class="inspector-head">
+        <span class="inspector-title">POST /graphql · Inspector</span>
+        <button id="btnTest404" style="padding: 5px 10px; font-size: 0.75rem;" title="Envía una mutación con videojuegoId=999 para demostrar GraphQlExceptionHandler">
+          Probar error 404
+        </button>
+      </div>
+      <div class="inspector-body">
+        <div>
+          <div class="code-label">
+            <span>Última operación enviada</span>
+            <span id="lastTiming">—</span>
+          </div>
+          <pre id="inspectorQuery">Esperando petición...</pre>
+        </div>
+        <div>
+          <div class="code-label">
+            <span>Respuesta JSON del Gateway</span>
+            <span id="lastStatus">—</span>
+          </div>
+          <pre id="inspectorResponse">{}</pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN — Si algún nombre de campo cambia en tu schema.graphqls,
+    // ajústalo únicamente en este bloque.
+    // =========================================================================
+    const GRAPHQL_URL = '/graphql';
+
+    const QUERIES = {
+      // Consulta principal que cruza mscontenido (:8081) + msusuario (:8082)
+      cargarCatalogo: `query CargarCatalogoGUEX {
+  videojuegos {
+    id
+    titulo
+    desarrollador {
+      nombre
+    }
+    resenas {
+      id
+      puntuacion
+      comentario
+      fecha
+      usuario {
+        id
+        nombre
+      }
+    }
+  }
+  usuarios {
+    id
+    nombre
+  }
+}`,
+      // Consulta mínima de respaldo por si algún campo opcional (ej. desarrollador o fecha) difiere
+      cargarCatalogoBasico: `query CargarCatalogoBasico {
+  videojuegos {
+    id
+    titulo
+    resenas {
+      id
+      puntuacion
+      comentario
+      usuario {
+        id
+        nombre
+      }
+    }
+  }
+  usuarios {
+    id
+    nombre
+  }
+}`,
+      crearResena: `mutation CrearResena($puntuacion: Int!, $comentario: String!, $videojuegoId: ID!, $usuarioId: ID!) {
+  crearResena(
+    puntuacion: $puntuacion
+    comentario: $comentario
+    videojuegoId: $videojuegoId
+    usuarioId: $usuarioId
+  ) {
+    id
+    puntuacion
+    comentario
+    fecha
+    usuario {
+      id
+      nombre
+    }
+  }
+}`
+    };
+
+    // Datos simulados por si se abre sin arrancar el backend (botón "Modo Demo")
+    const DEMO_DATA = {
+      usuarios: [
+        { id: '1', nombre: 'Joel Estrella' },
+        { id: '2', nombre: 'José María Gordillo' },
+        { id: '3', nombre: 'Elena V.' }
+      ],
+      videojuegos: [
+        {
+          id: '1',
+          titulo: 'The Witcher 3: Wild Hunt',
+          desarrollador: { nombre: 'CD Projekt Red' },
+          resenas: [
+            { id: '101', puntuacion: 5, comentario: 'Mundo abierto impresionante y misiones secundarias al nivel de la trama principal.', fecha: '2026-11-18', usuario: { id: '1', nombre: 'Joel Estrella' } },
+            { id: '102', puntuacion: 5, comentario: 'Obra maestra absoluta del RPG moderno.', fecha: '2026-11-24', usuario: { id: '3', nombre: 'Elena V.' } }
+          ]
+        },
+        {
+          id: '2',
+          titulo: 'Elden Ring',
+          desarrollador: { nombre: 'FromSoftware' },
+          resenas: [
+            { id: '103', puntuacion: 5, comentario: 'Exploración sin marcas en el mapa y combates memorables.', fecha: '2026-11-20', usuario: { id: '2', nombre: 'José María Gordillo' } }
+          ]
+        },
+        {
+          id: '3',
+          titulo: 'Hollow Knight',
+          desarrollador: { nombre: 'Team Cherry' },
+          resenas: [
+            { id: '104', puntuacion: 4, comentario: 'Dirección artística y banda sonora sobresalientes.', fecha: '2026-11-29', usuario: { id: '1', nombre: 'Joel Estrella' } }
+          ]
+        }
+      ]
+    };
+
+    // =========================================================================
+    // ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    const state = {
+      demoMode: window.location.protocol === 'file:',
+      videojuegos: [],
+      usuarios: [],
+      selectedGameId: null,
+      selectedStars: 5,
+      filter: ''
+    };
+
+    // Referencias DOM
+    const el = {
+      workspace: document.getElementById('workspace'),
+      gamesGrid: document.getElementById('gamesGrid'),
+      detailPanel: document.getElementById('detailPanel'),
+      searchInput: document.getElementById('searchInput'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      statGames: document.getElementById('statGames'),
+      statReviews: document.getElementById('statReviews'),
+      statUsers: document.getElementById('statUsers'),
+      btnMode: document.getElementById('btnMode'),
+      btnXray: document.getElementById('btnXray'),
+      btnInspector: document.getElementById('btnInspector'),
+      btnReload: document.getElementById('btnReload'),
+      btnTest404: document.getElementById('btnTest404'),
+      inspectorQuery: document.getElementById('inspectorQuery'),
+      inspectorResponse: document.getElementById('inspectorResponse'),
+      lastTiming: document.getElementById('lastTiming'),
+      lastStatus: document.getElementById('lastStatus')
+    };
+
+    // =========================================================================
+    // CLIENTE GRAPHQL (FETCH REAL + SOPORTE MODO DEMO)
+    // =========================================================================
+    async function graphqlRequest(query, variables = {}) {
+      const start = performance.now();
+      const formattedReq = Object.keys(variables).length
+        ? `${query}\n\n# Variables:\n${JSON.stringify(variables, null, 2)}`
+        : query;
+      el.inspectorQuery.textContent = formattedReq;
+
+      if (state.demoMode) {
+        const result = simulateGraphQL(query, variables);
+        const ms = Math.round(performance.now() - start) + 12;
+        el.lastTiming.textContent = `${ms} ms (simulado)`;
+        el.lastStatus.textContent = result.errors ? '200 OK (con errores GraphQL)' : '200 OK (demo)';
+        el.inspectorResponse.textContent = JSON.stringify(result, null, 2);
+        return result;
+      }
+
+      const response = await fetch(GRAPHQL_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, variables })
+      });
+
+      const ms = Math.round(performance.now() - start);
+      const json = await response.json();
+      el.lastTiming.textContent = `${ms} ms`;
+      el.lastStatus.textContent = json.errors ? `HTTP ${response.status} · GraphQL Error` : `HTTP ${response.status} OK`;
+      el.inspectorResponse.textContent = JSON.stringify(json, null, 2);
+      return json;
+    }
+
+    function simulateGraphQL(query, variables) {
+      if (query.includes('mutation CrearResena')) {
+        const game = DEMO_DATA.videojuegos.find(g => String(g.id) === String(variables.videojuegoId));
+        if (!game) {
+          return {
+            errors: [{
+              message: `No se encontró el videojuego con id ${variables.videojuegoId} en mscontenido`,
+              extensions: { classification: 'NOT_FOUND' }
+            }],
+            data: { crearResena: null }
+          };
+        }
+        const user = DEMO_DATA.usuarios.find(u => String(u.id) === String(variables.usuarioId)) || { id: variables.usuarioId, nombre: `Usuario #${variables.usuarioId}` };
+        const nueva = {
+          id: String(Math.floor(Math.random() * 900) + 200),
+          puntuacion: Number(variables.puntuacion),
+          comentario: variables.comentario,
+          fecha: new Date().toISOString().slice(0, 10),
+          usuario: user
+        };
+        game.resenas.unshift(nueva);
+        return { data: { crearResena: nueva } };
+      }
+      return { data: structuredClone(DEMO_DATA) };
+    }
+
+    // =========================================================================
+    // CARGA DE DATOS
+    // =========================================================================
+    async function loadData() {
+      setStatus('loading', state.demoMode ? 'Modo Demo activo' : 'Consultando /graphql...');
+      try {
+        let res = await graphqlRequest(QUERIES.cargarCatalogo);
+
+        // Si hay error de validación de algún campo opcional, reintenta con la consulta básica
+        if (res.errors && !res.data?.videojuegos && !state.demoMode) {
+          res = await graphqlRequest(QUERIES.cargarCatalogoBasico);
+        }
+
+        if (res.errors && !res.data?.videojuegos) {
+          throw new Error(res.errors[0]?.message || 'Error en el esquema GraphQL');
+        }
+
+        state.videojuegos = res.data?.videojuegos || [];
+        state.usuarios = res.data?.usuarios || [];
+
+        if (!state.selectedGameId && state.videojuegos.length > 0) {
+          state.selectedGameId = String(state.videojuegos[0].id);
+        }
+
+        setStatus(state.demoMode ? 'demo' : 'live', state.demoMode ? 'Modo Demo local' : 'Conectado a /graphql');
+        renderAll();
+      } catch (err) {
+        console.error(err);
+        if (!state.demoMode) {
+          setStatus('error', 'Sin conexión con :8080');
+          el.inspectorResponse.textContent = JSON.stringify({ error: err.message, pista: 'Comprueba que msgateway (8080), mscontenido (8081) y msusuario (8082) estén arrancados, o pulsa "Usar Modo Demo".' }, null, 2);
+        }
+      }
+    }
+
+    function setStatus(type, text) {
+      el.statusDot.className = 'dot ' + (type === 'live' ? 'live' : type === 'demo' ? 'demo' : type === 'error' ? 'error' : '');
+      el.statusText.textContent = text;
+      el.btnMode.textContent = state.demoMode ? 'Conectar a /graphql' : 'Usar Modo Demo';
+    }
+
+    // =========================================================================
+    // RENDERIZADO
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function avgRating(resenas = []) {
+      if (!resenas.length) return null;
+      const sum = resenas.reduce((acc, r) => acc + Number(r.puntuacion || 0), 0);
+      return (sum / resenas.length).toFixed(1);
+    }
+
+    function starsText(n) {
+      const count = Math.max(0, Math.min(5, Number(n || 0)));
+      return '★'.repeat(count) + '☆'.repeat(5 - count);
+    }
+
+    function renderAll() {
+      const totalReviews = state.videojuegos.reduce((acc, g) => acc + (g.resenas?.length || 0), 0);
+      el.statGames.textContent = state.videojuegos.length;
+      el.statReviews.textContent = totalReviews;
+      el.statUsers.textContent = state.usuarios.length;
+      renderGrid();
+      renderDetail();
+    }
+
+    function renderGrid() {
+      const q = state.filter.trim().toLowerCase();
+      const filtered = state.videojuegos.filter(g => {
+        const title = (g.titulo || '').toLowerCase();
+        const dev = (g.desarrollador?.nombre || g.estudio?.nombre || '').toLowerCase();
+        return !q || title.includes(q) || dev.includes(q);
+      });
+
+      if (!filtered.length) {
+        el.gamesGrid.innerHTML = `<div class="empty-state" style="grid-column: 1/-1;">No hay videojuegos que coincidan con el filtro.</div>`;
+        return;
+      }
+
+      el.gamesGrid.innerHTML = filtered.map(game => {
+        const avg = avgRating(game.resenas);
+        const devName = game.desarrollador?.nombre || game.estudio?.nombre || 'Catálogo G-UEX';
+        const isSelected = String(game.id) === String(state.selectedGameId);
+        return `
+          <article class="card ${isSelected ? 'selected' : ''}" data-id="${escapeHtml(game.id)}">
+            <div data-ms="contenido">
+              <div class="card-top">
+                <span class="game-id">ID #${escapeHtml(game.id)}</span>
+                <span class="ms-tag tag-contenido">8081</span>
+              </div>
+              <div class="game-title">${escapeHtml(game.titulo)}</div>
+              <div class="game-dev">${escapeHtml(devName)}</div>
+            </div>
+            <div class="card-footer" data-ms="usuario">
+              <span class="rating">${avg ? `★ ${avg}` : 'Sin nota'}</span>
+              <span class="review-count">${game.resenas?.length || 0} reseñas <span class="ms-tag tag-usuario">8082</span></span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      el.gamesGrid.querySelectorAll('.card').forEach(card => {
+        card.addEventListener('click', () => {
+          state.selectedGameId = card.dataset.id;
+          renderGrid();
+          renderDetail();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const game = state.videojuegos.find(g => String(g.id) === String(state.selectedGameId));
+      if (!game) {
+        el.detailPanel.innerHTML = `<div class="empty-state">Selecciona un videojuego para inspeccionar sus reseñas y crear una nueva.</div>`;
+        return;
+      }
+
+      const devName = game.desarrollador?.nombre || game.estudio?.nombre || 'Desarrollador no especificado';
+      const avg = avgRating(game.resenas);
+      const resenas = game.resenas || [];
+
+      const userOptions = state.usuarios.length
+        ? state.usuarios.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)} (ID ${escapeHtml(u.id)})</option>`).join('')
+        : `<option value="1">Usuario #1</option>`;
+
+      el.detailPanel.innerHTML = `
+        <div class="detail-header" data-ms="contenido">
+          <div>
+            <div class="detail-title">
+              ${escapeHtml(game.titulo)}
+              <span class="ms-tag tag-contenido">mscontenido :8081</span>
+            </div>
+            <div class="detail-meta">
+              <span>Desarrollador: <strong style="color: var(--cyan);">${escapeHtml(devName)}</strong></span>
+              <span>·</span>
+              <span>ID: <code>${escapeHtml(game.id)}</code></span>
+            </div>
+          </div>
+          <div class="pill" style="border-color: var(--gold); color: var(--gold);">
+            ${avg ? `★ ${avg} / 5` : 'Sin valoraciones'}
+          </div>
+        </div>
+
+        <div class="detail-grid">
+          <div data-ms="usuario">
+            <div class="section-title">
+              <span>Reseñas (${resenas.length}) <span class="ms-tag tag-usuario">msusuario :8082</span></span>
+            </div>
+            <div class="reviews-list">
+              ${resenas.length ? resenas.map(r => `
+                <div class="review-item">
+                  <div class="review-head">
+                    <span class="review-author">${escapeHtml(r.usuario?.nombre || 'Usuario anónimo')}</span>
+                    <span class="review-stars" title="${escapeHtml(r.puntuacion)} de 5">${starsText(r.puntuacion)}</span>
+                  </div>
+                  <div class="review-text">${escapeHtml(r.comentario)}</div>
+                  ${r.fecha ? `<div class="review-date">${escapeHtml(r.fecha)} · Reseña #${escapeHtml(r.id)}</div>` : ''}
+                </div>
+              `).join('') : `<div class="empty-state">Todavía no hay reseñas para este videojuego. ¡Sé el primero!</div>`}
+            </div>
+          </div>
+
+          <div class="form-box" data-ms="gateway">
+            <div class="section-title">
+              <span>Nueva reseña <span class="ms-tag tag-gateway">Mutation</span></span>
+            </div>
+            <form id="reviewForm">
+              <div class="field">
+                <label for="userSelect">Usuario autor (msusuario)</label>
+                <select id="userSelect" required>${userOptions}</select>
+              </div>
+              <div class="field">
+                <label>Puntuación (1–5)</label>
+                <div class="star-picker" id="starPicker">
+                  ${[1,2,3,4,5].map(n => `
+                    <button type="button" class="star-btn ${n <= state.selectedStars ? 'active' : ''}" data-star="${n}">★ ${n}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="field">
+                <label for="commentInput">Comentario</label>
+                <textarea id="commentInput" rows="3" placeholder="Escribe tu valoración..." required></textarea>
+              </div>
+              <button type="submit" class="primary" style="width: 100%; justify-content: center;">
+                Publicar reseña vía GraphQL
+              </button>
+              <div class="feedback" id="formFeedback"></div>
+            </form>
+          </div>
+        </div>
+      `;
+
+      // Picker de estrellas
+      const picker = document.getElementById('starPicker');
+      picker.querySelectorAll('.star-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedStars = Number(btn.dataset.star);
+          picker.querySelectorAll('.star-btn').forEach(b => {
+            b.classList.toggle('active', Number(b.dataset.star) <= state.selectedStars);
+          });
+        });
+      });
+
+      // Envío de mutación crearResena
+      document.getElementById('reviewForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fb = document.getElementById('formFeedback');
+        const usuarioId = document.getElementById('userSelect').value;
+        const comentario = document.getElementById('commentInput').value.trim();
+
+        if (!comentario) return;
+
+        fb.className = 'feedback';
+        fb.textContent = '';
+
+        try {
+          const res = await graphqlRequest(QUERIES.crearResena, {
+            puntuacion: state.selectedStars,
+            comentario,
+            videojuegoId: String(game.id),
+            usuarioId: String(usuarioId)
+          });
+
+          if (res.errors?.length) {
+            fb.className = 'feedback err';
+            fb.textContent = 'Error GraphQL: ' + res.errors[0].message;
+            return;
+          }
+
+          fb.className = 'feedback ok';
+          fb.textContent = 'Reseña creada correctamente. Recargando catálogo...';
+          await loadData();
+        } catch (err) {
+          fb.className = 'feedback err';
+          fb.textContent = 'No se pudo conectar con /graphql: ' + err.message;
+        }
+      });
+    }
+
+    // =========================================================================
+    // EVENTOS DE CONTROLES
+    // =========================================================================
+    el.searchInput.addEventListener('input', (e) => {
+      state.filter = e.target.value;
+      renderGrid();
+    });
+
+    el.btnReload.addEventListener('click', () => loadData());
+
+    el.btnMode.addEventListener('click', () => {
+      state.demoMode = !state.demoMode;
+      state.selectedGameId = null;
+      loadData();
+    });
+
+    el.btnXray.addEventListener('click', () => {
+      const on = document.body.classList.toggle('xray-on');
+      el.btnXray.classList.toggle('active-xray', on);
+    });
+
+    el.btnInspector.addEventListener('click', () => {
+      const on = el.workspace.classList.toggle('with-inspector');
+      el.btnInspector.classList.toggle('active-inspector', on);
+    });
+
+    el.btnTest404.addEventListener('click', async () => {
+      el.workspace.classList.add('with-inspector');
+      el.btnInspector.classList.add('active-inspector');
+      await graphqlRequest(QUERIES.crearResena, {
+        puntuacion: 5,
+        comentario: 'Prueba de integridad contra videojuego inexistente',
+        videojuegoId: '999',
+        usuarioId: '1'
+      });
+    });
+
+    // Arranque inicial
+    loadData();
+  </script>
+</body>
+</html>
